@@ -295,11 +295,14 @@ public class KeyguardUpdateMonitor {
         }
 
         // shut down gracefully if our battery is critically low and we are not powered
-        if (batteryLevel == 0 &&
+        // Not for now
+/*        if (batteryLevel == 0 &&
                 pluggedInStatus != BATTERY_STATUS_CHARGING &&
                 pluggedInStatus != BATTERY_STATUS_UNKNOWN) {
+            Log.d(TAG, "************************************************\nShutdownThread.shutdownAfterDisablingRadio called\n********************************************************************");
             ShutdownThread.shutdownAfterDisablingRadio(mContext, false);
         }
+*/
     }
 
     /**
