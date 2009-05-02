@@ -540,6 +540,7 @@ public class KeyguardViewMediator implements KeyguardViewCallback,
      * @see #handleShow()
      */
     private void showLocked() {
+        mShowing = true;
         if (DEBUG) Log.d(TAG, "showLocked");
         Message msg = mHandler.obtainMessage(SHOW);
         mHandler.sendMessage(msg);

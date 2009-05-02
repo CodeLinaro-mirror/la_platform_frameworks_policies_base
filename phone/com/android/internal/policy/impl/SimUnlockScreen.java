@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2008 The Android Open Source Project
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -31,6 +32,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.android.internal.R;
+import android.text.method.DialerKeyListener;
 
 /**
  * Displays a dialer like interface to unlock the SIM PIN.
@@ -66,7 +68,6 @@ public class SimUnlockScreen extends LinearLayout implements KeyguardScreen, Vie
         mUpdateMonitor = updateMonitor;
         mCallback = callback;
         mCreatedWithKeyboardOpen = mUpdateMonitor.isKeyboardOpen();
-
         if (mCreatedWithKeyboardOpen) {
             LayoutInflater.from(context).inflate(R.layout.keyguard_screen_sim_pin_landscape, this, true);
         } else {
@@ -83,13 +84,18 @@ public class SimUnlockScreen extends LinearLayout implements KeyguardScreen, Vie
         mOkButton = (TextView) findViewById(R.id.ok);
 
         mHeaderText.setText(R.string.keyguard_password_enter_pin_code);
-        mPinText.setFocusable(false);
 
+       if (mCreatedWithKeyboardOpen) {
+               mPinText.setFocusable(true);
+               mPinText.setKeyListener(DialerKeyListener.getInstance());
+        } else {
+               mPinText.setFocusable(false);
+               setFocusableInTouchMode(true);
+       }
         mEmergencyCallButton.setOnClickListener(this);
         mOkButton.setOnClickListener(this);
 
         mUpdateMonitor.registerConfigurationChangeCallback(this);
-        setFocusableInTouchMode(true);
     }
 
     /** {@inheritDoc} */
@@ -158,8 +164,8 @@ public class SimUnlockScreen extends LinearLayout implements KeyguardScreen, Vie
     }
 
     public void onClick(View v) {
+        final Editable digits = mPinText.getEditableText();
         if (v == mBackSpaceButton) {
-            final Editable digits = mPinText.getEditableText();
             final int len = digits.length();
             if (len > 0) {
                 digits.delete(len-1, len);
@@ -169,6 +175,7 @@ public class SimUnlockScreen extends LinearLayout implements KeyguardScreen, Vie
         } else if (v == mEmergencyCallButton) {
             mCallback.takeEmergencyCallAction();
         } else if (v == mOkButton) {
+            mEnteredDigits = digits.length();
             checkPin();
         }
     }
