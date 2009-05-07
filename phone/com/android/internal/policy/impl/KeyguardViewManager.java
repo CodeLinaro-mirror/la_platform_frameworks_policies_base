@@ -133,6 +133,11 @@ public class KeyguardViewManager implements KeyguardWindowController {
             if (mScreenOn) {
                 mKeyguardView.onScreenTurnedOn();
             }
+        } else {
+            final ViewGroup.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.FILL_PARENT,
+                    ViewGroup.LayoutParams.FILL_PARENT);
+            mKeyguardHost.addView(mKeyguardView, lp);
         }
 
         mKeyguardHost.setVisibility(View.VISIBLE);
@@ -211,8 +216,9 @@ public class KeyguardViewManager implements KeyguardWindowController {
             mKeyguardHost.setVisibility(View.GONE);
             if (mKeyguardView != null) {
                 mKeyguardHost.removeView(mKeyguardView);
-                mKeyguardView.cleanUp();
-                mKeyguardView = null;
+               //Do not clean up the Keyguard view but just hide it
+               // mKeyguardView.cleanUp();
+               // mKeyguardView = null;
             }
         }
     }
