@@ -19,10 +19,13 @@ package com.android.internal.policy.impl;
 import android.accounts.AccountsServiceConstants;
 import android.accounts.IAccountsService;
 import android.app.AlertDialog;
+import android.app.Application;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.ServiceConnection;
+import android.content.BroadcastReceiver;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.SystemProperties;
@@ -67,6 +70,7 @@ public class LockPatternKeyguardView extends KeyguardViewBase {
     private boolean mScreenOn = false;
     private boolean mHasAccount = false; // assume they don't have an account until we know better
 
+    private static WallpaperIntentReceiver sWallpaperReceiver;
 
     /**
      * The current {@link KeyguardScreen} will use this to communicate back to us.
@@ -254,6 +258,8 @@ public class LockPatternKeyguardView extends KeyguardViewBase {
             }
         };
 
+        registerIntentReceivers(context);
+
         /**
          * We'll get key events the current screen doesn't use. see
          * {@link KeyguardViewBase#onKeyDown(int, android.view.KeyEvent)}
@@ -275,6 +281,16 @@ public class LockPatternKeyguardView extends KeyguardViewBase {
         mUnlockScreenMode = unlockMode;
         addView(mUnlockScreen);
         updateScreen(mMode);
+    }
+
+    private void registerIntentReceivers(Context context) {
+        if (sWallpaperReceiver == null) {
+            final Application application = (Application)(context.getApplicationContext());
+
+            sWallpaperReceiver = new WallpaperIntentReceiver(application);
+            IntentFilter filter = new IntentFilter(Intent.ACTION_WALLPAPER_CHANGED);
+            application.registerReceiver(sWallpaperReceiver, filter);
+        }
     }
 
     /** 
@@ -581,6 +597,25 @@ public class LockPatternKeyguardView extends KeyguardViewBase {
                 WindowManager.LayoutParams.FLAG_BLUR_BEHIND,
                 WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
         dialog.show();
+    }
+
+    /**
+     * Receives intents from other applications on change of wallpaper
+     * so as to reflect it in the LockPatternKeyGuardView's background.
+     */
+    private class WallpaperIntentReceiver extends BroadcastReceiver {
+        private final Application mApplication;
+
+        WallpaperIntentReceiver(Application application) {
+            mApplication = application;
+        }
+
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            final Drawable drawable = mApplication.getWallpaper();
+            setBackgroundDrawable(
+                   new FastBitmapDrawable(((BitmapDrawable)drawable).getBitmap()));
+        }
     }
 
     /**
