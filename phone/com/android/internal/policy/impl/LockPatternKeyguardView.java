@@ -189,10 +189,29 @@ public class LockPatternKeyguardView extends KeyguardViewBase {
 
             public void goToUnlockScreen() {
                 final SimCard.State simState = mUpdateMonitor.getSimState();
+                final UnlockMode unlockMode = getUnlockMode();
                 if (stuckOnLockScreenBecauseSimMissing()
                          || (simState == SimCard.State.PUK_REQUIRED)){
                     // stuck on lock screen when sim missing or puk'd
                     return;
+                }
+                // Check if a screen exists for the correct mode and
+                // create it if does not exist
+                if (unlockMode != mUnlockScreenMode) {
+                    // remember the mode
+                    mUnlockScreenMode = unlockMode;
+
+                    // unlock mode has changed and we have an existing old unlock screen
+                    // to clean up
+                    if (mScreenOn && (mUnlockScreen.getVisibility() == View.VISIBLE)) {
+                        ((KeyguardScreen) mUnlockScreen).onPause();
+                    }
+                    ((KeyguardScreen) mUnlockScreen).cleanUp();
+                    removeViewInLayout(mUnlockScreen);
+                    // create the new one
+                    mUnlockScreen = createUnlockScreenFor(unlockMode);
+                    mUnlockScreen.setVisibility(View.INVISIBLE);
+                    addView(mUnlockScreen);
                 }
                 if (!isSecure()) {
                     getCallback().keyguardDone(true);
