@@ -137,6 +137,7 @@ public class KeyguardViewManager implements KeyguardWindowController {
             final ViewGroup.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.FILL_PARENT,
                     ViewGroup.LayoutParams.FILL_PARENT);
+            reset();
             mKeyguardHost.addView(mKeyguardView, lp);
         }
 
