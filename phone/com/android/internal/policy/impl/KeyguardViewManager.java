@@ -133,7 +133,7 @@ public class KeyguardViewManager implements KeyguardWindowController {
             if (mScreenOn) {
                 mKeyguardView.onScreenTurnedOn();
             }
-        } else {
+        } else if (mKeyguardView.getParent() == null) {
             final ViewGroup.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.FILL_PARENT,
                     ViewGroup.LayoutParams.FILL_PARENT);
