@@ -124,6 +124,8 @@ public class KeyguardUpdateMonitor {
                 }
             } else if (SimCard.INTENT_VALUE_LOCKED_NETWORK.equals(stateExtra)) {
                 this.simState = SimCard.State.NETWORK_LOCKED;
+            } else if (SimCard.INTENT_VALUE_SIM_CARD_IO_ERROR.equals(stateExtra)) {
+                this.simState = SimCard.State.CARD_IO_ERROR;
             } else {
                 this.simState = SimCard.State.UNKNOWN;
             }
