@@ -219,6 +219,9 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
             mHeaderSimBad1.setText(R.string.lockscreen_missing_sim_message);
             mHeaderSimBad2.setVisibility(View.GONE);
             //mHeaderSimBad2.setText(R.string.lockscreen_missing_sim_instructions);
+        } else if (simState == IccCard.State.CARD_IO_ERROR) {
+            mHeaderSimBad1.setText(R.string.lockscreen_sim_error_message);
+            mHeaderSimBad2.setVisibility(View.GONE);
         } else {
             mHeaderSimBad1.setVisibility(View.GONE);
             mHeaderSimBad2.setVisibility(View.GONE);
@@ -316,6 +319,10 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
         } else if (simState == IccCard.State.ABSENT) {
             mHeaderSimOk1.setVisibility(View.VISIBLE);
             mHeaderSimOk1.setText(R.string.lockscreen_missing_sim_message_short);
+            mHeaderSimOk2.setVisibility(View.GONE);
+        } else if (simState == IccCard.State.CARD_IO_ERROR) {
+            mHeaderSimOk1.setVisibility(View.VISIBLE);
+            mHeaderSimOk1.setText(R.string.lockscreen_sim_error_message_short);
             mHeaderSimOk2.setVisibility(View.GONE);
         } else if (simState == IccCard.State.NETWORK_LOCKED) {
             mHeaderSimOk1.setVisibility(View.VISIBLE);
