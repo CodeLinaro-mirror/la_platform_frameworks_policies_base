@@ -1423,6 +1423,19 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         }
         return false;    
     }
+
+    void wakeUpModem() {
+       try {
+          final ITelephony phone = getPhoneInterface();
+          if ( phone.isModemPowerSave()) {
+             Intent mScreenOnIntent = new Intent(Intent.ACTION_SCREEN_ON);
+             mContext.sendOrderedBroadcast(mScreenOnIntent , null);
+             if (localLOGV) Log.i(TAG, "Trying to wake up modem");
+          }
+       } catch (RemoteException ex) {
+          Log.w(TAG, "ITelephony.isPowerSave() threw RemoteException" + ex);
+       }
+    }
  
     /** {@inheritDoc} */
     public int interceptKeyTq(RawInputEvent event, boolean screenIsOn) {
@@ -1437,6 +1450,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
         if (keyguardShowing) {
             if (screenIsOn) {
+               //This is the LOCKED state
+               //Wake up the modem only when the menu key is pressed
+               if ( event.keycode == KeyEvent.KEYCODE_MENU) {
+                  wakeUpModem();
+               }
                 // when the screen is on, always give the event to the keyguard
                 result |= ACTION_PASS_TO_USER;
             } else {
@@ -1466,13 +1484,22 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                     }
                 }
             }
-        } else if (!screenIsOn) {
-            if (isWakeKey) {
-                // a wake key has a sole purpose of waking the device; don't pass
-                // it to the user
-                result |= ACTION_POKE_USER_ACTIVITY;
-                result &= ~ACTION_PASS_TO_USER;
-            }
+        } else {
+           if (!screenIsOn) {
+              if (isWakeKey) {
+                 // a wake key has a sole purpose of waking the device; don't pass
+                 // it to the user
+                 result |= ACTION_POKE_USER_ACTIVITY;
+                 result &= ~ACTION_PASS_TO_USER;
+              }
+           } else {
+              //This is the case when screen is On and any key is pressed
+              //Wake up the modem if any key except END key because end key
+              //results in screen off.
+              if (event.keycode != KeyEvent.KEYCODE_ENDCALL) {
+                 wakeUpModem();
+              }
+           }
         }
 
         int type = event.type;
