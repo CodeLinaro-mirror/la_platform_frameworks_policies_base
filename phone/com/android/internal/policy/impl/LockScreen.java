@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2008 The Android Open Source Project
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +21,7 @@ import com.android.internal.R;
 import com.android.internal.widget.LockPatternUtils;
 
 import android.content.Context;
+import android.telephony.TelephonyManager;
 import android.text.format.DateFormat;
 import android.text.TextUtils;
 import android.view.KeyEvent;
@@ -31,6 +33,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.android.internal.telephony.IccCard;
+import android.util.Log;
 
 import java.util.Date;
 
@@ -41,6 +44,7 @@ import java.util.Date;
  */
 class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateMonitor.InfoCallback,
         KeyguardUpdateMonitor.SimStateCallback, KeyguardUpdateMonitor.ConfigurationChangeCallback {
+    private final String LOG_TAG = "LockScreen";
     private final LockPatternUtils mLockPatternUtils;
     private final KeyguardUpdateMonitor mUpdateMonitor;
     private final KeyguardScreenCallback mCallback;
@@ -88,6 +92,10 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
 
     private View[] mOnlyVisibleWhenSimNotOk;
 
+    private IccText mSimText;
+    private IccText mRuimText;
+    private IccText mIccText;  //pointer to either Sim or Ruim text
+
     /**
      * @param context Used to setup the view.
      * @param lockPatternUtils Used to know the state of the lock pattern settings.
@@ -102,6 +110,8 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
         mLockPatternUtils = lockPatternUtils;
         mUpdateMonitor = updateMonitor;
         mCallback = callback;
+
+        mIccText = getCurrentText();
 
         final LayoutInflater inflater = LayoutInflater.from(context);
         inflater.inflate(R.layout.keyguard_screen_lock, this, true);
@@ -214,14 +224,14 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
     private void refreshSimBadInfo() {
         final IccCard.State simState = mUpdateMonitor.getSimState();
         if (simState == IccCard.State.PUK_REQUIRED) {
-            mHeaderSimBad1.setText(R.string.lockscreen_sim_puk_locked_message);
-            mHeaderSimBad2.setText(R.string.lockscreen_sim_puk_locked_instructions);
+            mHeaderSimBad1.setText(mIccText.iccPukLockedMessage);
+            mHeaderSimBad2.setText(mIccText.iccPukLockedInstructions);
         } else if (simState == IccCard.State.ABSENT) {
-            mHeaderSimBad1.setText(R.string.lockscreen_missing_sim_message);
+            mHeaderSimBad1.setText(mIccText.iccMissingMessage);
             mHeaderSimBad2.setVisibility(View.GONE);
             //mHeaderSimBad2.setText(R.string.lockscreen_missing_sim_instructions);
         } else if (simState == IccCard.State.CARD_IO_ERROR) {
-            mHeaderSimBad1.setText(R.string.lockscreen_sim_error_message);
+            mHeaderSimBad1.setText(mIccText.iccErrorMessage);
             mHeaderSimBad2.setVisibility(View.GONE);
         } else {
             mHeaderSimBad1.setVisibility(View.GONE);
@@ -233,9 +243,9 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
         if (mLockPatternUtils.isLockPatternEnabled()
                 || mUpdateMonitor.getSimState() == IccCard.State.PIN_REQUIRED
                 || mUpdateMonitor.getSimState() == IccCard.State.ABSENT) {
-            mLockInstructions.setText(R.string.lockscreen_instructions_when_pattern_enabled);
+            mLockInstructions.setText(mIccText.iccInstructionsWhenPatternEnabled);
         } else {
-            mLockInstructions.setText(R.string.lockscreen_instructions_when_pattern_disabled);
+            mLockInstructions.setText(mIccText.iccInstructionsWhenPatternDisabled);
         }
     }
 
@@ -305,6 +315,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
     }
 
     public void onRefreshCarrierInfo(CharSequence plmn, CharSequence spn) {
+        mIccText = getCurrentText();
         refreshSimOkHeaders(plmn, spn);
         refreshAlarmDisplay();  // in case alarm won't fit anymore
     }
@@ -327,24 +338,25 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
             }
         } else if (simState == IccCard.State.PIN_REQUIRED) {
             mHeaderSimOk1.setVisibility(View.VISIBLE);
-            mHeaderSimOk1.setText(R.string.lockscreen_sim_locked_message);
+            mHeaderSimOk1.setText(mIccText.iccPinLockedMessage);
             mHeaderSimOk2.setVisibility(View.GONE);
         } else if (simState == IccCard.State.ABSENT) {
             mHeaderSimOk1.setVisibility(View.VISIBLE);
-            mHeaderSimOk1.setText(R.string.lockscreen_missing_sim_message_short);
+            mHeaderSimOk1.setText(mIccText.iccMissingMessageShort);
             mHeaderSimOk2.setVisibility(View.GONE);
         } else if (simState == IccCard.State.CARD_IO_ERROR) {
             mHeaderSimOk1.setVisibility(View.VISIBLE);
-            mHeaderSimOk1.setText(R.string.lockscreen_sim_error_message_short);
+            mHeaderSimOk1.setText(mIccText.iccErrorMessageShort);
             mHeaderSimOk2.setVisibility(View.GONE);
         } else if (simState == IccCard.State.NETWORK_LOCKED) {
             mHeaderSimOk1.setVisibility(View.VISIBLE);
-            mHeaderSimOk1.setText(R.string.lockscreen_network_locked_message);
+            mHeaderSimOk1.setText(mIccText.networkLockedMessage);
             mHeaderSimOk2.setVisibility(View.GONE);
         }
     }
 
     public void onSimStateChanged(IccCard.State simState) {
+        mIccText = getCurrentText();
         mSimOk = isSimOk(simState);
         refreshViewsWRTSimOk();
         refreshUnlockIntructions();
@@ -389,6 +401,73 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
     /** {@inheritDoc} */
     public void cleanUp() {
         mUpdateMonitor.removeCallback(this);
+    }
+
+    private class IccText {
+        int iccPukLockedMessage;
+        int iccPukLockedInstructions;
+        int iccMissingMessage;
+        int iccMissingInstructions;
+        int iccErrorMessage;
+        int iccInstructionsWhenPatternEnabled;
+        int iccInstructionsWhenPatternDisabled;
+        int iccPinLockedMessage;
+        int iccMissingMessageShort;
+        int iccErrorMessageShort;
+        int networkLockedMessage;
+    }
+
+    private IccText createSimText ()
+    {
+        IccText simText = new IccText();
+        simText.iccPukLockedMessage = R.string.lockscreen_sim_puk_locked_message;
+        simText.iccPukLockedInstructions = R.string.lockscreen_sim_puk_locked_instructions;
+        simText.iccMissingMessage = R.string.lockscreen_missing_sim_message;
+        simText.iccMissingInstructions = R.string.lockscreen_missing_sim_instructions;
+        simText.iccErrorMessage = R.string.lockscreen_sim_error_message;
+        simText.iccInstructionsWhenPatternEnabled = R.string.lockscreen_instructions_when_pattern_enabled;
+        simText.iccInstructionsWhenPatternDisabled = R.string.lockscreen_instructions_when_pattern_disabled;
+        simText.iccPinLockedMessage = R.string.lockscreen_sim_locked_message;
+        simText.iccMissingMessageShort = R.string.lockscreen_missing_sim_message_short;
+        simText.iccErrorMessageShort = R.string.lockscreen_sim_error_message_short;
+        simText.networkLockedMessage = R.string.lockscreen_sim_network_locked_message;
+        return simText;
+    }
+
+    private IccText createRuimText ()
+    {
+        IccText ruimText = new IccText();
+        ruimText.iccPukLockedMessage = R.string.lockscreen_ruim_puk_locked_message;
+        ruimText.iccPukLockedInstructions = R.string.lockscreen_ruim_puk_locked_instructions;
+        ruimText.iccMissingMessage = R.string.lockscreen_missing_ruim_message;
+        ruimText.iccMissingInstructions = R.string.lockscreen_missing_ruim_instructions;
+        ruimText.iccErrorMessage = R.string.lockscreen_ruim_error_message;
+        ruimText.iccInstructionsWhenPatternEnabled = R.string.lockscreen_instructions_when_pattern_enabled;
+        ruimText.iccInstructionsWhenPatternDisabled = R.string.lockscreen_instructions_when_pattern_disabled;
+        ruimText.iccPinLockedMessage = R.string.lockscreen_ruim_locked_message;
+        ruimText.iccMissingMessageShort = R.string.lockscreen_missing_ruim_message_short;
+        ruimText.iccErrorMessageShort = R.string.lockscreen_ruim_error_message_short;
+        ruimText.networkLockedMessage = R.string.lockscreen_ruim_network_locked_message;
+        return ruimText;
+    }
+
+    private IccText getCurrentText()
+    {
+        int activePhoneType = TelephonyManager.getDefault().getPhoneType();
+        boolean isGsm = TelephonyManager.PHONE_TYPE_GSM == activePhoneType;
+        Log.d(LOG_TAG, "Updating Lock Screen text to " + (isGsm ? "Sim" : "Ruim"));
+
+        if (isGsm) {
+            if (mSimText == null) {
+                mSimText = createSimText();
+            }
+            return mSimText;
+        } else {
+            if (mRuimText == null) {
+                mRuimText = createRuimText();
+            }
+            return mRuimText;
+        }
     }
 }
 
