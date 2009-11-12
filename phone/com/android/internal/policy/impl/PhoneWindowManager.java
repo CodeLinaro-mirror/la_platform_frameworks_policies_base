@@ -1427,7 +1427,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
     void wakeUpModem() {
        try {
           final ITelephony phone = getPhoneInterface();
-          if ( phone.isModemPowerSave()) {
+          if ( phone != null && phone.isModemPowerSave()) {
              Intent mScreenOnIntent = new Intent(Intent.ACTION_SCREEN_ON);
              mContext.sendOrderedBroadcast(mScreenOnIntent , null);
              if (localLOGV) Log.i(TAG, "Trying to wake up modem");
