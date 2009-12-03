@@ -2015,6 +2015,25 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         return ((event.flags & (FLAG_WAKE | FLAG_WAKE_DROPPED)) != 0);
     }
 
+    private boolean isDTMFKeyTq(RawInputEvent event) {
+        switch(event.keycode) {
+        case KeyEvent.KEYCODE_0:
+        case KeyEvent.KEYCODE_1:
+        case KeyEvent.KEYCODE_2:
+        case KeyEvent.KEYCODE_3:
+        case KeyEvent.KEYCODE_4:
+        case KeyEvent.KEYCODE_5:
+        case KeyEvent.KEYCODE_6:
+        case KeyEvent.KEYCODE_7:
+        case KeyEvent.KEYCODE_8:
+        case KeyEvent.KEYCODE_9:
+        case KeyEvent.KEYCODE_STAR:
+        case KeyEvent.KEYCODE_POUND:
+            Log.d(TAG, "DTMFKey: " + event.keycode);
+            return true;
+        }
+        return false;
+    }
     /**
      * Given the current state of the world, should this key wake up the device?
      */
@@ -2023,7 +2042,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         // like to have pressing it wake the device up, so force it here.
         int keycode = event.keycode;
         int flags = event.flags;
-        if (keycode == RawInputEvent.BTN_MOUSE) {
+        if (keycode == RawInputEvent.BTN_MOUSE || (isDTMFKeyTq(event) && isInCall()) ) {
             flags |= WindowManagerPolicy.FLAG_WAKE;
         }
         return (flags
