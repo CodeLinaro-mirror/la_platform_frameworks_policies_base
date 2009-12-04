@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2006 The Android Open Source Project
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -1738,6 +1739,20 @@ public class PhoneWindowManager implements WindowManagerPolicy {
         }
         return false;    
     }
+
+    void wakeUpModem() {
+        try {
+            final ITelephony phone = getPhoneInterface();
+            if (phone != null && phone.isModemPowerSave()) {
+                Intent mScreenOnIntent = new Intent(Intent.ACTION_SCREEN_ON);
+                mContext.sendOrderedBroadcast(mScreenOnIntent, null);
+                if (localLOGV)
+                    Log.i(TAG, "Trying to wake up modem");
+            }
+        } catch (RemoteException ex) {
+            Log.w(TAG, "ITelephony.isPowerSave() threw RemoteException" + ex);
+        }
+    }
  
     /** {@inheritDoc} */
     public int interceptKeyTq(RawInputEvent event, boolean screenIsOn) {
@@ -1758,6 +1773,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
 
         if (keyguardActive) {
             if (screenIsOn) {
+                // This is the LOCKED state
+                // Wake up the modem only when the menu key is pressed
+                if (event.keycode == KeyEvent.KEYCODE_MENU) {
+                    wakeUpModem();
+                }
                 // when the screen is on, always give the event to the keyguard
                 result |= ACTION_PASS_TO_USER;
             } else {
