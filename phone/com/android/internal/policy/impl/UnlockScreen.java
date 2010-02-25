@@ -288,6 +288,7 @@ class UnlockScreen extends LinearLayoutWithDefaultTouchRecepient
             if (mLockPatternUtils.checkPattern(pattern)) {
                 mLockPatternView
                         .setDisplayMode(LockPatternView.DisplayMode.Correct);
+                mFailedPatternAttemptsSinceLastTimeout = 0;
                 mUnlockIcon.setVisibility(View.GONE);
                 mUnlockHeader.setText("");
                 mCallback.keyguardDone(true);
