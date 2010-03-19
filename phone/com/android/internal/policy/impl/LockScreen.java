@@ -768,7 +768,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
         simText.iccErrorMessage = R.string.lockscreen_sim_error_message;
         simText.iccInstructionsWhenPatternEnabled = R.string.lockscreen_instructions_when_pattern_enabled;
         simText.iccInstructionsWhenPatternDisabled = R.string.lockscreen_instructions_when_pattern_disabled;
-        simText.iccPinLockedMessage = R.string.lockscreen_sim_locked_message;
+        simText.iccPinLockedMessage = R.string.lockscreen_pin_locked_message;
         simText.iccMissingMessageShort = R.string.lockscreen_missing_sim_message_short;
         simText.iccErrorMessageShort = R.string.lockscreen_sim_error_message_short;
         simText.networkLockedMessage = R.string.lockscreen_sim_network_locked_message;
@@ -784,7 +784,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
         ruimText.iccErrorMessage = R.string.lockscreen_ruim_error_message;
         ruimText.iccInstructionsWhenPatternEnabled = R.string.lockscreen_instructions_when_pattern_enabled;
         ruimText.iccInstructionsWhenPatternDisabled = R.string.lockscreen_instructions_when_pattern_disabled;
-        ruimText.iccPinLockedMessage = R.string.lockscreen_ruim_locked_message;
+        ruimText.iccPinLockedMessage = R.string.lockscreen_pin_locked_message;
         ruimText.iccMissingMessageShort = R.string.lockscreen_missing_ruim_message_short;
         ruimText.iccErrorMessageShort = R.string.lockscreen_ruim_error_message_short;
         ruimText.networkLockedMessage = R.string.lockscreen_ruim_network_locked_message;
