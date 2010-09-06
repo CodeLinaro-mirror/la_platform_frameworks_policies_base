@@ -36,6 +36,8 @@ import com.android.internal.widget.LockPatternUtils;
 import com.android.internal.widget.LockPatternView;
 import com.android.internal.widget.LockPatternView.Cell;
 
+import android.telephony.TelephonyManager;
+
 import java.util.List;
 import java.util.Date;
 
@@ -78,6 +80,7 @@ class PatternUnlockScreen extends LinearLayoutWithDefaultTouchRecepient
     private String mDateFormatString;
 
     private TextView mCarrier;
+    private TextView mCarrierSub2;
     private TextView mDate;
 
     // are we showing battery information?
@@ -187,6 +190,10 @@ class PatternUnlockScreen extends LinearLayoutWithDefaultTouchRecepient
         }
 
         mCarrier = (TextView) findViewById(R.id.carrier);
+        if (TelephonyManager.isDsdsEnabled()) {
+            // Display for operator name of second subscription.
+            mCarrierSub2 = (TextView) findViewById(R.id.carrier_sub2);
+        }
         mDate = (TextView) findViewById(R.id.date);
 
         mDateFormatString = getContext().getString(R.string.full_wday_month_day_no_year);
@@ -250,14 +257,35 @@ class PatternUnlockScreen extends LinearLayoutWithDefaultTouchRecepient
         setFocusableInTouchMode(true);
 
         // Required to get Marquee to work.
-        mCarrier.setSelected(true);
-        mCarrier.setTextColor(0xffffffff);
+        if (TelephonyManager.isDsdsEnabled()) {
+            mCarrier.setSelected(true);
+            mCarrier.setTextColor(0xffffffff);
 
-        // until we get an update...
-        mCarrier.setText(
+
+            // until we get an update...
+            mCarrier.setText(
+                LockScreen.getCarrierString(
+                        mUpdateMonitor.getTelephonyPlmn(0),
+                        mUpdateMonitor.getTelephonySpn(0)));
+
+            mCarrierSub2.setSelected(true);
+            mCarrierSub2.setTextColor(0xffffffff);
+            mCarrier.setText(
+                LockScreen.getCarrierString(
+                        mUpdateMonitor.getTelephonyPlmn(1),
+                        mUpdateMonitor.getTelephonySpn(1)));
+        } else {
+            mCarrier.setSelected(true);
+            mCarrier.setTextColor(0xffffffff);
+
+
+            // until we get an update...
+            mCarrier.setText(
                 LockScreen.getCarrierString(
                         mUpdateMonitor.getTelephonyPlmn(),
                         mUpdateMonitor.getTelephonySpn()));
+        }
+
     }
 
     private void refreshEmergencyButtonText() {
@@ -383,8 +411,13 @@ class PatternUnlockScreen extends LinearLayoutWithDefaultTouchRecepient
     }
 
     /** {@inheritDoc} */
-    public void onRefreshCarrierInfo(CharSequence plmn, CharSequence spn) {
-        mCarrier.setText(LockScreen.getCarrierString(plmn, spn));
+    public void onRefreshCarrierInfo(CharSequence plmn, CharSequence spn, int subscription) {
+        if (subscription == 0) {
+            mCarrier.setText(LockScreen.getCarrierString(plmn, spn));
+        } else {
+            // Update PLMN and SPN of second subscription.
+            mCarrierSub2.setText(LockScreen.getCarrierString(plmn, spn));
+        }
     }
 
     /** {@inheritDoc} */
@@ -395,7 +428,7 @@ class PatternUnlockScreen extends LinearLayoutWithDefaultTouchRecepient
     // ---------- SimStateCallback
 
     /** {@inheritDoc} */
-    public void onSimStateChanged(IccCard.State simState) {
+    public void onSimStateChanged(IccCard.State simState, int subscription) {
     }
 
     @Override

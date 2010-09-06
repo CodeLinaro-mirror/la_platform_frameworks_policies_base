@@ -55,13 +55,14 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
     private static final String TAG = "LockScreen";
     private static final String ENABLE_MENU_KEY_FILE = "/data/local/enable_menu_key";
 
-    private Status mStatus = Status.Normal;
+    private Status[] mStatus = {Status.Normal};
 
     private final LockPatternUtils mLockPatternUtils;
     private final KeyguardUpdateMonitor mUpdateMonitor;
     private final KeyguardScreenCallback mCallback;
 
     private TextView mCarrier;
+    private TextView mCarrierSub2;
     private SlidingTab mSelector;
     private TextView mTime;
     private TextView mDate;
@@ -99,6 +100,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
     private IccText mRuimText;
     private IccText mIccText; // pointer to either Sim or Ruim text
 
+    private boolean mIsCreated = false;
   /**
      * The status of this lock screen.
      */
@@ -261,6 +263,20 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
         mCarrier.setSelected(true);
         mCarrier.setTextColor(0xffffffff);
 
+        if (TelephonyManager.isDsdsEnabled()) {
+            // Instantiate the display operator name of second subscription.
+            mCarrierSub2 = (TextView) findViewById(R.id.carrier_sub2);
+            mCarrierSub2.setSelected(true);
+            mCarrierSub2.setTextColor(0xffffffff);
+            mCarrierSub2.setVisibility(View.VISIBLE);
+        }
+        int numPhones = TelephonyManager.getPhoneCount();
+        // Sim States for the subscription
+        mStatus = new Status[numPhones];
+        for (int i = 0; i < numPhones; i++) {
+            mStatus[i] = Status.Normal;
+        }
+
         mDate = (TextView) findViewById(R.id.date);
         mStatus1 = (TextView) findViewById(R.id.status1);
         mStatus2 = (TextView) findViewById(R.id.status2);
@@ -330,10 +346,15 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
         mPluggedIn = updateMonitor.isDevicePluggedIn();
         mBatteryLevel = updateMonitor.getBatteryLevel();
 
-        mStatus = getCurrentStatus(updateMonitor.getSimState());
-        updateLayout(mStatus);
+        mStatus[0] = getCurrentStatus(updateMonitor.getSimState(0));
+        // Pass the subscription. '0' is passed for single standby / first subscription.
+        updateLayout(mStatus[0], 0);
+        if (TelephonyManager.isDsdsEnabled()) {
+            // We need to update the layout as per the sim state of second subscription too.
+            mStatus[1] = getCurrentStatus(updateMonitor.getSimState(1));
+            updateLayout(mStatus[1], 1);
+        }
 
-        refreshBatteryStringAndIcon();
         refreshAlarmDisplay();
 
         mTimeFormat = DateFormat.getTimeFormat(getContext());
@@ -493,7 +514,8 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
     }
 
     private void updateStatusLines() {
-        if (!mStatus.showStatusLines()
+        // Use default subscription status for alarm and charging text display.
+        if (!mStatus[0].showStatusLines()
                 || (mCharging == null && mNextAlarm == null)) {
             mStatus1.setVisibility(View.INVISIBLE);
             mStatus2.setVisibility(View.INVISIBLE);
@@ -524,9 +546,10 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
     }
 
     /** {@inheritDoc} */
-    public void onRefreshCarrierInfo(CharSequence plmn, CharSequence spn) {
+    public void onRefreshCarrierInfo(CharSequence plmn, CharSequence spn, int subscription) {
         if (DBG) Log.d(TAG, "onRefreshCarrierInfo(" + plmn + ", " + spn + ")");
-        updateLayout(mStatus);
+        // Update operator name display.
+        updateLayout(mStatus[subscription], subscription);
     }
 
     /**
@@ -583,21 +606,36 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
     /**
      * Update the layout to match the current status.
      */
-    private void updateLayout(Status status) {
+    private void updateLayout(Status status, int subscription) {
         // The emergency call button no longer appears on this screen.
-        if (DBG) Log.d(TAG, "updateLayout: status=" + status);
+        if (DBG) Log.d(TAG, "updateLayout: status=" + status + "subscription=" + subscription);
 
         mEmergencyCallButton.setVisibility(View.GONE); // in almost all cases
 
-        mIccText = getCurrentText();
+        mIccText = getCurrentText(subscription);
+        TextView carrier;
+        // Use appropriate TextViews for displaying operator name.
+        // "subscription" is always 0 for single standby.
+        if (subscription == 0) {
+            carrier = mCarrier;
+        } else {
+            carrier = mCarrierSub2;
+        }
         switch (status) {
             case Normal:
                 // text
-                mCarrier.setText(
-                        getCarrierString(
+                if (subscription == 0) {
+                    carrier.setText(
+                            getCarrierString(
                                 mUpdateMonitor.getTelephonyPlmn(),
                                 mUpdateMonitor.getTelephonySpn()));
-
+                } else {
+                    // Update the operator name display for the second subscription.
+                    carrier.setText(
+                        getCarrierString(
+                                mUpdateMonitor.getTelephonyPlmn(1),
+                                mUpdateMonitor.getTelephonySpn(1)));
+                }
                 // Empty now, but used for sliding tab feedback
                 mScreenLocked.setText("");
 
@@ -608,7 +646,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 break;
             case NetworkLocked:
                 //  text
-                mCarrier.setText(mIccText.networkLockedMessage);
+                carrier.setText(mIccText.networkLockedMessage);
                 mScreenLocked.setText(mIccText.iccInstructionsWhenPatternDisabled);
 
 
@@ -619,7 +657,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 break;
             case SimMissing:
                 // text
-                mCarrier.setText(mIccText.iccMissingMessageShort);
+                carrier.setText(mIccText.iccMissingMessageShort);
                 mScreenLocked.setText(mIccText.iccInstructionsWhenPatternDisabled);
 
                 // layout
@@ -630,7 +668,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 break;
             case SimMissingLocked:
                 // text
-                mCarrier.setText(mIccText.iccMissingMessageShort);
+                carrier.setText(mIccText.iccMissingMessageShort);
                 mScreenLocked.setText(mIccText.iccMissingInstructions);
 
                 // layout
@@ -641,7 +679,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 break;
             case SimLocked:
                 // text
-                mCarrier.setText(mIccText.iccPinLockedMessage);
+                carrier.setText(mIccText.iccPinLockedMessage);
 
                 // layout
                 mScreenLocked.setVisibility(View.INVISIBLE);
@@ -650,7 +688,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 break;
             case SimPukLocked:
                 // text
-                mCarrier.setText(mIccText.iccPukLockedMessage);
+                carrier.setText(mIccText.iccPukLockedMessage);
                 mScreenLocked.setText(mIccText.iccPukLockedInstructions);
 
                 // layout
@@ -661,7 +699,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 break;
             case SimIOError:
                 // text
-                mCarrier.setText(mIccText.iccErrorMessageShort);
+                carrier.setText(mIccText.iccErrorMessageShort);
                 mScreenLocked.setText(mIccText.iccInstructionsWhenPatternDisabled);
 
                 // layout
@@ -671,52 +709,52 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 break;
             case NetworkSubsetLocked:
                 //  text
-                mCarrier.setText(R.string.lockscreen_sim_network_subset_locked_message);
+                carrier.setText(R.string.lockscreen_sim_network_subset_locked_message);
                 updateLayoutForPersoText();
                 break;
             case CorporateLocked:
                 //  text
-                mCarrier.setText(R.string.lockscreen_sim_corporate_locked_message);
+                carrier.setText(R.string.lockscreen_sim_corporate_locked_message);
                 updateLayoutForPersoText();
                 break;
             case ServiceProviderLocked:
                 //  text
-                mCarrier.setText(R.string.lockscreen_sim_service_provider_locked_message);
+                carrier.setText(R.string.lockscreen_sim_service_provider_locked_message);
                 updateLayoutForPersoText();
                 break;
             case SimSimLocked:
                 //  text
-                mCarrier.setText(R.string.lockscreen_sim_sim_locked_message);
+                carrier.setText(R.string.lockscreen_sim_sim_locked_message);
                 updateLayoutForPersoText();
                 break;
             case RuimNetwork1Locked:
                 //  text
-                mCarrier.setText(R.string.lockscreen_ruim_network1_locked_message);
+                carrier.setText(R.string.lockscreen_ruim_network1_locked_message);
                 updateLayoutForPersoText();
                 break;
             case RuimNetwork2Locked:
                 //  text
-                mCarrier.setText(R.string.lockscreen_ruim_network2_locked_message);
+                carrier.setText(R.string.lockscreen_ruim_network2_locked_message);
                 updateLayoutForPersoText();
                 break;
             case RuimHrpdLocked:
                 //  text
-                mCarrier.setText(R.string.lockscreen_ruim_hrpd_locked_message);
+                carrier.setText(R.string.lockscreen_ruim_hrpd_locked_message);
                 updateLayoutForPersoText();
                 break;
             case RuimCorporateLocked:
                 //  text
-                mCarrier.setText(R.string.lockscreen_ruim_corporate_locked_message);
+                carrier.setText(R.string.lockscreen_ruim_corporate_locked_message);
                 updateLayoutForPersoText();
                 break;
             case RuimServiceProviderLocked:
                 //  text
-                mCarrier.setText(R.string.lockscreen_ruim_service_provider_locked_message);
+                carrier.setText(R.string.lockscreen_ruim_service_provider_locked_message);
                 updateLayoutForPersoText();
                 break;
             case RuimRuimLocked:
                 //  text
-                mCarrier.setText(R.string.lockscreen_ruim_ruim_locked_message);
+                carrier.setText(R.string.lockscreen_ruim_ruim_locked_message);
                 updateLayoutForPersoText();
                 break;
         }
@@ -743,10 +781,10 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
         }
     }
 
-    public void onSimStateChanged(IccCard.State simState) {
+    public void onSimStateChanged(IccCard.State simState, int subscription) {
         if (DBG) Log.d(TAG, "onSimStateChanged(" + simState + ")");
-        mStatus = getCurrentStatus(simState);
-        updateLayout(mStatus);
+        mStatus[subscription] = getCurrentStatus(simState);
+        updateLayout(mStatus[subscription], subscription);
         updateStatusLines();
     }
 
@@ -865,11 +903,16 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
         return ruimText;
     }
 
-    private IccText getCurrentText() {
-        int activePhoneType = TelephonyManager.getDefault().getPhoneType();
+    private IccText getCurrentText(int subscription) {
+        int activePhoneType;
+        try {
+            activePhoneType = TelephonyManager.getDefault().getPhoneType(subscription);
+        } catch (Exception e) {
+            Log.e(TAG, "Exception occured while trying to get the phone.");
+            activePhoneType = TelephonyManager.getDefault().getPhoneType();
+        }
         boolean isGsm = TelephonyManager.PHONE_TYPE_GSM == activePhoneType;
         Log.d(TAG, "Updating Lock Screen text to " + (isGsm ? "Sim" : "Ruim"));
-
         if (isGsm) {
             if (mSimText == null) {
                 mSimText = createSimText();
