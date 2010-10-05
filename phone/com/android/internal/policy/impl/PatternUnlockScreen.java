@@ -79,8 +79,7 @@ class PatternUnlockScreen extends LinearLayoutWithDefaultTouchRecepient
 
     private String mDateFormatString;
 
-    private TextView mCarrier;
-    private TextView mCarrierSub2;
+    private TextView[] mCarrier;
     private TextView mDate;
 
     // are we showing battery information?
@@ -105,6 +104,7 @@ class PatternUnlockScreen extends LinearLayoutWithDefaultTouchRecepient
     private ViewGroup mFooterNormal;
     private ViewGroup mFooterForgotPattern;
 
+    private int[] mResId = {R.id.carrier, R.id.carrier_sub2};
     /**
      * Keeps track of the last time we poked the wake lock during dispatching
      * of the touch event, initalized to something gauranteed to make us
@@ -189,10 +189,10 @@ class PatternUnlockScreen extends LinearLayoutWithDefaultTouchRecepient
             inflater.inflate(R.layout.keyguard_screen_unlock_landscape, this, true);
         }
 
-        mCarrier = (TextView) findViewById(R.id.carrier);
-        if (TelephonyManager.isDsdsEnabled()) {
-            // Display for operator name of second subscription.
-            mCarrierSub2 = (TextView) findViewById(R.id.carrier_sub2);
+        int numPhones = TelephonyManager.getPhoneCount();
+        mCarrier = new TextView[numPhones];
+        for (int i = 0; i < TelephonyManager.getPhoneCount(); i++) {
+            mCarrier[i] = (TextView) findViewById(mResId[i]);
         }
         mDate = (TextView) findViewById(R.id.date);
 
@@ -257,35 +257,15 @@ class PatternUnlockScreen extends LinearLayoutWithDefaultTouchRecepient
         setFocusableInTouchMode(true);
 
         // Required to get Marquee to work.
-        if (TelephonyManager.isDsdsEnabled()) {
-            mCarrier.setSelected(true);
-            mCarrier.setTextColor(0xffffffff);
-
-
+        for (int i = 0; i < TelephonyManager.getPhoneCount(); i++) {
+            mCarrier[i].setSelected(true);
+            mCarrier[i].setTextColor(0xffffffff);
             // until we get an update...
-            mCarrier.setText(
+            mCarrier[i].setText(
                 LockScreen.getCarrierString(
-                        mUpdateMonitor.getTelephonyPlmn(0),
-                        mUpdateMonitor.getTelephonySpn(0)));
-
-            mCarrierSub2.setSelected(true);
-            mCarrierSub2.setTextColor(0xffffffff);
-            mCarrier.setText(
-                LockScreen.getCarrierString(
-                        mUpdateMonitor.getTelephonyPlmn(1),
-                        mUpdateMonitor.getTelephonySpn(1)));
-        } else {
-            mCarrier.setSelected(true);
-            mCarrier.setTextColor(0xffffffff);
-
-
-            // until we get an update...
-            mCarrier.setText(
-                LockScreen.getCarrierString(
-                        mUpdateMonitor.getTelephonyPlmn(),
-                        mUpdateMonitor.getTelephonySpn()));
+                        mUpdateMonitor.getTelephonyPlmn(i),
+                        mUpdateMonitor.getTelephonySpn(i)));
         }
-
     }
 
     private void refreshEmergencyButtonText() {
@@ -412,12 +392,7 @@ class PatternUnlockScreen extends LinearLayoutWithDefaultTouchRecepient
 
     /** {@inheritDoc} */
     public void onRefreshCarrierInfo(CharSequence plmn, CharSequence spn, int subscription) {
-        if (subscription == 0) {
-            mCarrier.setText(LockScreen.getCarrierString(plmn, spn));
-        } else {
-            // Update PLMN and SPN of second subscription.
-            mCarrierSub2.setText(LockScreen.getCarrierString(plmn, spn));
-        }
+        mCarrier[subscription].setText(LockScreen.getCarrierString(plmn, spn));
     }
 
     /** {@inheritDoc} */
