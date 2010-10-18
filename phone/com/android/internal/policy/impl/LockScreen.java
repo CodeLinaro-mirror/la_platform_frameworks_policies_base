@@ -644,13 +644,25 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
             case SimMissingLocked:
                 // text
                 mCarrier[subscription].setText(mIccText.iccMissingMessageShort);
-                mScreenLocked.setText(mIccText.iccMissingInstructions);
 
                 // layout
                 mScreenLocked.setVisibility(View.VISIBLE);
-                mSelector.setVisibility(View.GONE); // cannot unlock
-                mEmergencyCallText.setVisibility(View.VISIBLE);
-                mEmergencyCallButton.setVisibility(View.VISIBLE);
+                boolean disableUnlockScreen = true;
+                for (int i = 0; i < TelephonyManager.getPhoneCount(); i++) {
+                    disableUnlockScreen = disableUnlockScreen
+                            && (mUpdateMonitor.getSimState(i) == IccCard.State.ABSENT
+                            || mUpdateMonitor.getSimState(i) == IccCard.State.PUK_REQUIRED);
+                    if (!disableUnlockScreen) break;
+                }
+                // User should be allowed to unlock the screen if sim is present on either of the subscriptions.
+                if (disableUnlockScreen) {
+                    mScreenLocked.setText(mIccText.iccMissingInstructions);
+                    mSelector.setVisibility(View.GONE); // cannot unlock
+                    mEmergencyCallText.setVisibility(View.VISIBLE);
+                    mEmergencyCallButton.setVisibility(View.VISIBLE);
+                } else {
+                    mSelector.setVisibility(View.VISIBLE);
+                }
                 break;
             case SimLocked:
                 // text
@@ -664,13 +676,26 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
             case SimPukLocked:
                 // text
                 mCarrier[subscription].setText(mIccText.iccPukLockedMessage);
-                mScreenLocked.setText(mIccText.iccPukLockedInstructions);
 
                 // layout
                 mScreenLocked.setVisibility(View.VISIBLE);
-                mSelector.setVisibility(View.GONE); // cannot unlock
-                mEmergencyCallText.setVisibility(View.VISIBLE);
-                mEmergencyCallButton.setVisibility(View.VISIBLE);
+                disableUnlockScreen = true;
+                for (int i = 0; i < TelephonyManager.getPhoneCount(); i++) {
+                    disableUnlockScreen = disableUnlockScreen
+                            && (mUpdateMonitor.getSimState(i) == IccCard.State.PUK_REQUIRED
+                            || mUpdateMonitor.getSimState(i) == IccCard.State.ABSENT);
+                    if (!disableUnlockScreen) break;
+                }
+                // Show PUK Locked screen only when both subscriptions are PUK-Locked.
+                // User should be allowed to unlock the screen if only one subscription is PUK-Locked.
+                if (disableUnlockScreen) {
+                    mScreenLocked.setText(mIccText.iccPukLockedInstructions);
+                    mSelector.setVisibility(View.GONE); // cannot unlock
+                    mEmergencyCallText.setVisibility(View.VISIBLE);
+                    mEmergencyCallButton.setVisibility(View.VISIBLE);
+                } else {
+                    mSelector.setVisibility(View.VISIBLE);
+                }
                 break;
             case SimIOError:
                 // text

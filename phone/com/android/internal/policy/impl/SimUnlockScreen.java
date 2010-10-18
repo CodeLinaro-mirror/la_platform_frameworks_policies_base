@@ -23,6 +23,7 @@ import android.content.res.Configuration;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 
+import android.telephony.TelephonyManager;
 import com.android.internal.telephony.ITelephony;
 import com.android.internal.widget.LockPatternUtils;
 
@@ -39,7 +40,6 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.android.internal.R;
-
 /**
  * Displays a dialer like interface to unlock the SIM PIN.
  */
@@ -72,11 +72,13 @@ public class SimUnlockScreen extends LinearLayout implements KeyguardScreen, Vie
 
     private int mKeyboardHidden;
 
+    private int mSubscription;
+
     private static final char[] DIGITS = {'0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
 
     public SimUnlockScreen(Context context, Configuration configuration,
             KeyguardUpdateMonitor updateMonitor, KeyguardScreenCallback callback,
-            LockPatternUtils lockpatternutils) {
+            LockPatternUtils lockpatternutils, int subscription) {
         super(context);
         mUpdateMonitor = updateMonitor;
         mCallback = callback;
@@ -103,6 +105,7 @@ public class SimUnlockScreen extends LinearLayout implements KeyguardScreen, Vie
         mLockPatternUtils.updateEmergencyCallButtonState(mEmergencyCallButton);
         mOkButton = (TextView) findViewById(R.id.ok);
 
+        mSubscription = subscription;
         mHeaderText.setText(R.string.keyguard_password_enter_pin_code);
         mPinText.setFocusable(false);
 
@@ -125,7 +128,13 @@ public class SimUnlockScreen extends LinearLayout implements KeyguardScreen, Vie
     /** {@inheritDoc} */
     public void onResume() {
         // start fresh
-        mHeaderText.setText(R.string.keyguard_password_enter_pin_code);
+        if (TelephonyManager.isDsdsEnabled()) {
+            String displayText = getContext().getString(R.string.keyguard_password_enter_pin_code_for_subscription)
+                    + (mSubscription + 1);
+            mHeaderText.setText(displayText);
+        } else {
+            mHeaderText.setText(R.string.keyguard_password_enter_pin_code);
+        }
 
         // make sure that the number of entered digits is consistent when we
         // erase the SIM unlock code, including orientation changes.
@@ -163,7 +172,7 @@ public class SimUnlockScreen extends LinearLayout implements KeyguardScreen, Vie
         public void run() {
             try {
                 final boolean result = ITelephony.Stub.asInterface(ServiceManager
-                        .checkService("phone")).supplyPin(mPin);
+                        .checkService("phone")).supplyPinOnSubscription(mPin, mSubscription);
                 post(new Runnable() {
                     public void run() {
                         onSimLockChangedResponse(result);
@@ -255,7 +264,7 @@ public class SimUnlockScreen extends LinearLayout implements KeyguardScreen, Vie
 		    try {
 			//Displays No. of attempts remaining to unlock PIN1 in case of wrong entry.
 			int attemptsRemaining = ITelephony.Stub.asInterface(ServiceManager
-						    .checkService("phone")).getIccPin1RetryCount();
+						    .checkService("phone")).getIccPin1RetryCountOnSubscription(mSubscription);
 			if (attemptsRemaining >= 0) {
 			    String displayMessage = getContext().getString(R.string.keyguard_password_wrong_pin_code)
 							+ getContext().getString(R.string.pinpuk_attempts) + attemptsRemaining;
@@ -397,6 +406,7 @@ public class SimUnlockScreen extends LinearLayout implements KeyguardScreen, Vie
 
         public void onClick(View v) {
             if (v == mCancelButton) {
+                mCallback.updatePinUnlockCancel(mSubscription);
                 mCallback.goToLockScreen();
                 return;
             }
