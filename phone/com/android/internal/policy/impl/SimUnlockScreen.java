@@ -258,7 +258,7 @@ public class SimUnlockScreen extends LinearLayout implements KeyguardScreen, Vie
 
                     // before closing the keyguard, report back that
                     // the sim is unlocked so it knows right away
-                    mUpdateMonitor.reportSimPinUnlocked();
+                    mUpdateMonitor.reportSimPinUnlocked(mSubscription);
                     mCallback.goToUnlockScreen();
                 } else {
 		    try {

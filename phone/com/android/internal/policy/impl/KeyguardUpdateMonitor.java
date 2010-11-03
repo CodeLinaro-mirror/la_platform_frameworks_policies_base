@@ -537,16 +537,6 @@ public class KeyguardUpdateMonitor {
     }
 
     /**
-     * Report that the user succesfully entered the sim pin so we
-     * have the information earlier than waiting for the intent
-     * broadcast from the telephony code.
-     */
-    public void reportSimPinUnlocked() {
-        // Called only for single standby.
-        reportSimPinUnlocked(0);
-    }
-
-    /**
      * Report that the user succesfully entered the sim pin for the
      * subscription so we have the information earlier than waiting
      * for the intent broadcast from the telephony code.
