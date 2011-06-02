@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2008 The Android Open Source Project
- * Copyright (c) 2010, Code Aurora Forum. All rights reserved.
+ * Copyright (c) 2010-2011, Code Aurora Forum. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -68,7 +68,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
     private TextView mStatus1;
     private TextView mStatus2;
     private TextView mScreenLocked;
-    private TextView mEmergencyCallText;
+    private TextView[] mEmergencyCallText;
     private Button mEmergencyCallButton;
 
     // current configuration state of keyboard and display
@@ -101,7 +101,9 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
 
     private boolean mIsCreated = false;
     private int[] mResId = {R.id.carrier, R.id.carrier_sub2};
-  /**
+    private int[] mEmergencyId = {R.id.emergencyCallText, R.id.emergencyCallTextSub2};
+
+    /**
      * The status of this lock screen.
      */
     enum Status {
@@ -269,6 +271,11 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
             mCarrier[i].setSelected(true);
             mCarrier[i].setTextColor(0xffffffff);
         }
+        mEmergencyCallText = new TextView[mEmergencyId.length];
+        for (int i=0; i < mEmergencyId.length; i++) {
+            mEmergencyCallText[i] = (TextView) findViewById(mEmergencyId[i]);
+            mEmergencyCallText[i].setVisibility(View.GONE);
+        }
 
         mDate = (TextView) findViewById(R.id.date);
         mStatus1 = (TextView) findViewById(R.id.status1);
@@ -279,7 +286,6 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
         mSelector.setHoldAfterTrigger(true, false);
         mSelector.setLeftHintText(R.string.lockscreen_unlock_label);
 
-        mEmergencyCallText = (TextView) findViewById(R.id.emergencyCallText);
         mEmergencyCallButton = (Button) findViewById(R.id.emergencyCallButton);
         mEmergencyCallButton.setText(R.string.lockscreen_emergency_call);
 
@@ -617,7 +623,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 // layout
                 mScreenLocked.setVisibility(View.VISIBLE);
                 mSelector.setVisibility(View.VISIBLE);
-                mEmergencyCallText.setVisibility(View.GONE);
+                mEmergencyCallText[subscription].setVisibility(View.GONE);
                 break;
             case NetworkLocked:
                 //  text
@@ -628,7 +634,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 // layout
                 mScreenLocked.setVisibility(View.VISIBLE);
                 mSelector.setVisibility(View.VISIBLE);
-                mEmergencyCallText.setVisibility(View.GONE);
+                mEmergencyCallText[subscription].setVisibility(View.GONE);
                 break;
             case SimMissing:
                 // text
@@ -638,7 +644,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 // layout
                 mScreenLocked.setVisibility(View.VISIBLE);
                 mSelector.setVisibility(View.VISIBLE);
-                mEmergencyCallText.setVisibility(View.VISIBLE);
+                mEmergencyCallText[subscription].setVisibility(View.VISIBLE);
                 // do not need to show the e-call button; user may unlock
                 break;
             case SimMissingLocked:
@@ -658,7 +664,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 if (disableUnlockScreen) {
                     mScreenLocked.setText(mIccText.iccMissingInstructions);
                     mSelector.setVisibility(View.GONE); // cannot unlock
-                    mEmergencyCallText.setVisibility(View.VISIBLE);
+                    mEmergencyCallText[subscription].setVisibility(View.VISIBLE);
                     mEmergencyCallButton.setVisibility(View.VISIBLE);
                 } else {
                     mSelector.setVisibility(View.VISIBLE);
@@ -671,7 +677,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 // layout
                 mScreenLocked.setVisibility(View.INVISIBLE);
                 mSelector.setVisibility(View.VISIBLE);
-                mEmergencyCallText.setVisibility(View.GONE);
+                mEmergencyCallText[subscription].setVisibility(View.GONE);
                 break;
             case SimPukLocked:
                 // text
@@ -691,7 +697,7 @@ class LockScreen extends LinearLayout implements KeyguardScreen, KeyguardUpdateM
                 if (disableUnlockScreen) {
                     mScreenLocked.setText(mIccText.iccPukLockedInstructions);
                     mSelector.setVisibility(View.GONE); // cannot unlock
-                    mEmergencyCallText.setVisibility(View.VISIBLE);
+                    mEmergencyCallText[subscription].setVisibility(View.VISIBLE);
                     mEmergencyCallButton.setVisibility(View.VISIBLE);
                 } else {
                     mSelector.setVisibility(View.VISIBLE);
